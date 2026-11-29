@@ -22,6 +22,12 @@ if ($origin !== '' && parse_url($origin, PHP_URL_HOST) !== ($_SERVER['HTTP_HOST'
 $cfgFile = __DIR__ . '/config.php';
 if (!is_file($cfgFile)) out(false, ['error' => 'config'], 500);
 $cfg = require $cfgFile; // ['MAKE_WEBHOOK' => 'https://hook.eu2.make.com/…', 'MAKE_KEY' => '…', 'ALERT_EMAIL' => '…']
+/* Bascule automatique vers le live 2 : dimanche 29/11/2026 20 h 45 (heure de Paris) = 1795981500.
+   Avant : live 1 (29 novembre). Après : live 2 (6 décembre), liste Brevo BREVO_LIST_ID_LIVE2 si elle est réglée dans config.php. */
+$apresBascule = time() >= (int)($cfg['BASCULE_TS'] ?? 1795981500);
+$liveId  = $apresBascule ? (string)($cfg['LIVE_ID'] ?? 'live-6dec') : 'live1';
+$liveNom = $apresBascule ? (string)($cfg['LIVE_NOM'] ?? 'Live 6 décembre') : 'Live 29 novembre';
+$listeBrevo = ($apresBascule && !empty($cfg['BREVO_LIST_ID_LIVE2'])) ? $cfg['BREVO_LIST_ID_LIVE2'] : ($cfg['BREVO_LIST_ID'] ?? '');
 
 $raw = file_get_contents('php://input', false, null, 0, 20000);
 $in = json_decode($raw ?: '', true);
@@ -52,6 +58,7 @@ $data = [
   'date' => (new DateTime('now', new DateTimeZone('Europe/Paris')))->format('d/m/Y H:i:s'),
   'page' => $clean($in['page'] ?? '', 120),
   'email' => $email,
+  'live' => $liveId, // live concerné : anti-doublon et CRM
 ];
 
 switch ($type) {
@@ -114,7 +121,8 @@ $dir = __DIR__ . '/data';
 /* 0. Anti-doublon : une inscription déjà reçue pour cet e-mail (page merci rechargée ou ouverte deux fois)
    → on répond « ok » sans nouvelle ligne au CRM, sans nouveau contact Brevo ni second Lead Meta. */
 if ($type === 'inscription' || $type === 'inscription_wj') {
-  $needle = '"email":' . json_encode($email, JSON_UNESCAPED_UNICODE) . ',';
+  /* Après la bascule, l'anti-doublon ne vaut que pour le live 2 : un absent du live 1 qui se réinscrit doit avoir sa ligne CRM, son lien et son Lead */
+  $needle = '"email":' . json_encode($email, JSON_UNESCAPED_UNICODE) . ',' . ($apresBascule ? '"live":' . json_encode($liveId, JSON_UNESCAPED_UNICODE) . ',' : '');
   foreach (['inscription', 'inscription_wj'] as $f) {
     $h = @fopen($dir . '/' . $f . '.jsonl', 'r');
     if (!$h) continue;
@@ -154,15 +162,15 @@ if (!empty($cfg['MAKE_WEBHOOK'])) {
 
 /* 2 bis. Brevo (e-mails avant le live) : contact créé ou mis à jour dans la liste du live, avec son lien personnel WebinarJam.
    Réglages dans api/config.php : BREVO_API_KEY, BREVO_LIST_ID. */
-if (in_array($type, ['inscription', 'inscription_wj', 'quiz'], true) && !empty($cfg['BREVO_API_KEY']) && !empty($cfg['BREVO_LIST_ID'])) {
+if (in_array($type, ['inscription', 'inscription_wj', 'quiz'], true) && !empty($cfg['BREVO_API_KEY']) && !empty($listeBrevo)) {
   $attrs = $type === 'quiz'
     ? [strtoupper($data['question']) => $data['reponse']]   // PROFIL, BLOCAGE, HORIZON, BUDGET : pour trier et personnaliser les e-mails
     : array_filter(['PRENOM' => $data['prenom'] ?? '', 'LIEN_LIVE' => $data['lien_live'] ?? '', 'TELEPHONE' => $data['telephone'] ?? '',
-    'UTM_CONTENT' => $data['utm_content'] ?? '']);
+    'UTM_CONTENT' => $data['utm_content'] ?? '']) + ($apresBascule ? ['PRESENT_LIVE' => 'non', 'DUREE_LIVE' => '0'] : []); // présence du live 1 remise à zéro pour le live 2
   $ch = curl_init('https://api.brevo.com/v3/contacts');
   curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
     CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'api-key: ' . $cfg['BREVO_API_KEY']],
-    CURLOPT_POSTFIELDS => json_encode(['email' => $email, 'attributes' => (object)$attrs, 'listIds' => [(int)$cfg['BREVO_LIST_ID']], 'updateEnabled' => true], JSON_UNESCAPED_UNICODE)]);
+    CURLOPT_POSTFIELDS => json_encode(['email' => $email, 'attributes' => (object)$attrs, 'listIds' => [(int)$listeBrevo], 'updateEnabled' => true], JSON_UNESCAPED_UNICODE)]);
   $br = curl_exec($ch); $bc = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
   if ($bc < 200 || $bc >= 300) {
     @file_put_contents($dir . '/brevo-erreurs.log', date('c') . " $email $bc " . substr((string)$br, 0, 300) . "\n", FILE_APPEND | LOCK_EX);
@@ -192,7 +200,7 @@ if (isset($events[$type]) && (int)($in['ck'] ?? 0) === 1 && !empty($cfg['META_PI
     'action_source' => 'website',
     'event_source_url' => $clean($in['url'] ?? '', 300),
     'user_data' => $ud,
-    'custom_data' => ['content_name' => 'Live 29 novembre', 'content_category' => $type],
+    'custom_data' => ['content_name' => $liveNom, 'content_category' => $type],
   ];
   $eid = $clean($in['event_id'] ?? '', 80);
   if ($eid !== '') $ev['event_id'] = $eid;

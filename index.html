@@ -133,8 +133,8 @@
   <dialog class="zoom-pop" id="zoom-pop" aria-label="Capture agrandie"><img id="zoom-img" alt=""><button type="button" class="zp-close" id="zoom-close">Fermer ✕</button></dialog>
   <div class="mobile-cta hide"><a href="#inscription" class="btn-main">Je réserve ma place <span aria-hidden="true">→</span></a></div>
   <dialog class="exit-pop" id="exit-pop" aria-labelledby="exit-title"><div class="ep-in"><h2 id="exit-title">Attends.</h2><p>Pas de replay&nbsp;: c'est en direct, dimanche à 20&nbsp;h, ou jamais. Et une surprise attend ceux qui seront là.</p><p class="ep-when"><b>Dimanche 29 novembre · 20&nbsp;h (heure de Paris) · En ligne</b><br>De zéro à tes premiers chantiers.</p><a href="#inscription" class="btn-main" id="exit-go">Je réserve ma place <span aria-hidden="true">→</span></a><button type="button" class="ep-close" id="exit-close">Fermer</button></div></dialog>
-  <script src="assets/config.js?v=5"></script>
-  <script src="assets/commun.js?v=7"></script>
+  <script src="assets/config.js?v=7"></script>
+  <script src="assets/commun.js?v=8"></script>
   <script>
   (()=>{
     const C=window.FORMA_CONFIG||{},F=window.FORMA;
@@ -142,7 +142,8 @@
     const form=$('signup-form'),error=$('form-error'),section=$('form-section');
     // Le 29/11, la landing laisse la place à « Inscriptions closes » 45 min après le début (entre-temps : « En direct maintenant »)
     const LIVE=C.LIVE_UTC||Date.UTC(2026,10,29,19,0,0), liveOver=Date.now()>=LIVE+45*60*1000; // back-end seulement : formulaire ouvert 45 min après le début (jamais affiché, l heure du live reste 20 h)
-    if(liveOver){location.replace('inscriptions-closes.html'+location.search);section.style.display='none';$('live-over').hidden=false;}
+    // Bascule automatique à 20 h 45 : la page du live 1 laisse la place à celle du live 2 (6 décembre)
+    if(C.APRES_BASCULE||liveOver){location.replace('live-6-decembre.html'+location.search+location.hash);section.style.display='none';}
     // Mode B : formulaire intégré WebinarJam à la place du nôtre
     if(C.MODE==='B'){form.hidden=true;$('wj-embed').hidden=false;}
     const mcta=document.querySelector('.mobile-cta');let signed=false;

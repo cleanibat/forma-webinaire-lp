@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <script>/* Bascule automatique : après le 29/11 à 20 h 45 (Paris), la page merci du live 2 */if(Date.now()>=Date.UTC(2026,10,29,19,45,0)){window.__BASCULE=1;location.replace('merci-6-decembre.html'+location.search+location.hash);}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light">
@@ -46,10 +47,11 @@
     </div>
   </main>
   <footer><div class="container"><div class="footer-note">© 2026 CleanScale · Le Live Nettoyage Extérieur.<div class="footer-links"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a></div></div></div></footer>
-  <script src="assets/config.js?v=5"></script>
-  <script src="assets/commun.js?v=7"></script>
+  <script src="assets/config.js?v=7"></script>
+  <script src="assets/commun.js?v=8"></script>
   <script>
   (()=>{
+    if(window.__BASCULE) return; // la page du live 2 prend le relais (aucun envoi depuis celle-ci)
     const C=window.FORMA_CONFIG||{},F=window.FORMA,P=F.params||{},$=id=>document.getElementById(id);
     // Prénom : venu de notre formulaire (mémoire de l'onglet) ou de WebinarJam (paramètre d'URL, nom exact à vérifier pendant l'essai)
     const prenom=(P.wj_lead_first_name||P.prenom||P.first_name||P.firstname||P.name||F.store.get('forma_prenom',true)||'').trim().split(' ')[0].slice(0,40);

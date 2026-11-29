@@ -78,7 +78,7 @@
   function flushLead() {
     if (!pixelOn || store.get('forma_lead_pending', true) !== '1') return;
     var id = store.get('forma_lead_id', true) || ('lead-' + Date.now());
-    window.fbq('track', 'Lead', { content_name: 'Live 29 novembre', content_category: 'inscription' }, { eventID: id });
+    window.fbq('track', 'Lead', { content_name: (window.FORMA_CONFIG && window.FORMA_CONFIG.LIVE_NOM) || 'Live 6 décembre', content_category: 'inscription' }, { eventID: id });
     store.del('forma_lead_pending', true);
     store.set('forma_lead_done', '1', true);
   }
@@ -151,7 +151,7 @@
           var pub = PUBS[codePub(clic)];
           /* « paid-deduit » seulement si la pub est reconnue : un fbclid sans code de pub peut venir d'un post organique ou d'un partage */
           o.utm_source = 'meta'; o.utm_medium = pub ? 'paid-deduit' : 'meta-deduit';
-          o.utm_campaign = pub ? 'cleanscale-live-29nov' : '';
+          o.utm_campaign = pub ? ((window.FORMA_CONFIG && window.FORMA_CONFIG.UTM_CAMPAIGN) || 'cleanscale-live-2') : '';
           o.utm_content = pub ? pub[0] : 'meta-pub-inconnue';
           o.utm_term = pub ? pub[1] : '';
         }

@@ -14,6 +14,8 @@ function wj_out(bool $ok, int $code = 200): void { http_response_code($code); ec
 $cfgFile = __DIR__ . '/config.php';
 if (!is_file($cfgFile)) wj_out(false, 500);
 $cfg = require $cfgFile;
+/* Bascule automatique vers le live 2 le 29/11/2026 à 20 h 45 (Paris) : les nouvelles inscriptions vont dans la liste du live 2 si elle est réglée ; présent/absent restent sur la liste du live 1 */
+$apresBascule = time() >= (int)($cfg['BASCULE_TS'] ?? 1795981500);
 
 $jeton = substr(hash('sha256', ($cfg['MAKE_KEY'] ?? '') . '|webinarjam'), 0, 32);
 if (($cfg['MAKE_KEY'] ?? '') === '' || !hash_equals($jeton, (string)($_GET['k'] ?? ''))) wj_out(false, 403);
@@ -60,8 +62,9 @@ if (!empty($cfg['MAKE_WEBHOOK'])) {
 
 /* 2. Brevo */
 if (filter_var($email, FILTER_VALIDATE_EMAIL) && !empty($cfg['BREVO_API_KEY']) && !empty($cfg['BREVO_LIST_ID'])) {
+  $listeBrevo = ($evt === 'inscription' && $apresBascule && !empty($cfg['BREVO_LIST_ID_LIVE2'])) ? $cfg['BREVO_LIST_ID_LIVE2'] : $cfg['BREVO_LIST_ID'];
   if ($evt === 'inscription') {
-    $attrs = array_filter(['PRENOM' => mb_substr($prenom, 0, 80), 'LIEN_LIVE' => $lien, 'TELEPHONE' => $tel]);
+    $attrs = array_filter(['PRENOM' => mb_substr($prenom, 0, 80), 'LIEN_LIVE' => $lien, 'TELEPHONE' => $tel]) + ($apresBascule ? ['PRESENT_LIVE' => 'non', 'DUREE_LIVE' => '0'] : []);
   } else {
     $attrs = ['PRESENT_LIVE' => $evt === 'present' ? 'oui' : 'non'];
     if ($duree !== '') $attrs['DUREE_LIVE'] = mb_substr($duree, 0, 20);
@@ -69,7 +72,7 @@ if (filter_var($email, FILTER_VALIDATE_EMAIL) && !empty($cfg['BREVO_API_KEY']) &
   $ch = curl_init('https://api.brevo.com/v3/contacts');
   curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
     CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'api-key: ' . $cfg['BREVO_API_KEY']],
-    CURLOPT_POSTFIELDS => json_encode(['email' => $email, 'attributes' => (object)$attrs, 'listIds' => [(int)$cfg['BREVO_LIST_ID']], 'updateEnabled' => true], JSON_UNESCAPED_UNICODE)]);
+    CURLOPT_POSTFIELDS => json_encode(['email' => $email, 'attributes' => (object)$attrs, 'listIds' => [(int)$listeBrevo], 'updateEnabled' => true], JSON_UNESCAPED_UNICODE)]);
   $br = curl_exec($ch); $bc = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
   if ($bc < 200 || $bc >= 300) @file_put_contents($dir . '/brevo-erreurs.log', date('c') . " wj-$evt $email $bc " . substr((string)$br, 0, 300) . "\n", FILE_APPEND | LOCK_EX);
 }
