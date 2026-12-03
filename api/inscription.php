@@ -27,7 +27,7 @@ $cfg = require $cfgFile; // ['MAKE_WEBHOOK' => 'https://hook.eu2.make.com/…', 
 $apresBascule = time() >= (int)($cfg['BASCULE_TS'] ?? 1795981500);
 $liveId  = $apresBascule ? (string)($cfg['LIVE_ID'] ?? 'live-6dec') : 'live1';
 $liveNom = $apresBascule ? (string)($cfg['LIVE_NOM'] ?? 'Live 6 décembre') : 'Live 29 novembre';
-$listeBrevo = ($apresBascule && !empty($cfg['BREVO_LIST_ID_LIVE2'])) ? $cfg['BREVO_LIST_ID_LIVE2'] : ($cfg['BREVO_LIST_ID'] ?? '');
+$listeBrevo = $apresBascule ? ($cfg['BREVO_LIST_ID_LIVE2'] ?? 23) : ($cfg['BREVO_LIST_ID'] ?? ''); // 23 = « CleanScale · Inscrits live 6 décembre » (créée le 03/12)
 
 $raw = file_get_contents('php://input', false, null, 0, 20000);
 $in = json_decode($raw ?: '', true);

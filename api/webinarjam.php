@@ -62,7 +62,7 @@ if (!empty($cfg['MAKE_WEBHOOK'])) {
 
 /* 2. Brevo */
 if (filter_var($email, FILTER_VALIDATE_EMAIL) && !empty($cfg['BREVO_API_KEY']) && !empty($cfg['BREVO_LIST_ID'])) {
-  $listeBrevo = ($evt === 'inscription' && $apresBascule && !empty($cfg['BREVO_LIST_ID_LIVE2'])) ? $cfg['BREVO_LIST_ID_LIVE2'] : $cfg['BREVO_LIST_ID'];
+  $listeBrevo = ($evt === 'inscription' && $apresBascule) ? ($cfg['BREVO_LIST_ID_LIVE2'] ?? 23) : $cfg['BREVO_LIST_ID']; // 23 = liste du live 6 décembre
   if ($evt === 'inscription') {
     $attrs = array_filter(['PRENOM' => mb_substr($prenom, 0, 80), 'LIEN_LIVE' => $lien, 'TELEPHONE' => $tel]) + ($apresBascule ? ['PRESENT_LIVE' => 'non', 'DUREE_LIVE' => '0'] : []);
   } else {
